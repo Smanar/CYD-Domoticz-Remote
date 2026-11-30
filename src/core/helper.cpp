@@ -5,6 +5,7 @@
 #include "conf/global_config.h"
 #include "ip_engine.h"
 #include "../ui/navigation.h"
+#include "esp_wifi.h"
 
 extern unsigned long runningTime(void);
 
@@ -42,8 +43,11 @@ void loadInfo(char* textChar, size_t textSize) {
     size_t usedBytes = LittleFS.usedBytes();
     size_t totalBytes = LittleFS.totalBytes();
     size_t remainingBytes = totalBytes - usedBytes;
-    IPAddress localIp = WiFi.localIP();
+    uint8_t macAddr[6];
 
+    IPAddress localIp = WiFi.localIP();
+    esp_wifi_get_mac(WIFI_IF_STA, macAddr);
+  
     lv_snprintf(textChar, textSize,
         "HEAP memory usable %d kB, max %d kB, total %d kB\n",
         ESP.getMaxAllocHeap()/1024, ESP.getFreeHeap()/1024, ESP.getHeapSize()/1024);
@@ -78,13 +82,17 @@ void loadInfo(char* textChar, size_t textSize) {
 
     if (WiFi.isConnected()) {
         lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
-            "WiFi %s, IP %d.%d.%d.%d, websocket %s:%d %sconnected\n",
+            "WiFi %s, IP %d.%d.%d.%d, MAC %02x:%02x:%02x:%02x:%02x:%02x\n",
             global_config.wifiSSID, localIp[0], localIp[1], localIp[2], localIp[3],
+            macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4], macAddr[5]);
+        lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
+            "Websocket %s:%d %sconnected\n",
             global_config.ServerHost, global_config.ServerPort, WS_Running()? "" : "NOT ");
     } else {
         lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
-            "WiFi %s NOT connected\n",
-            global_config.wifiSSID);
+            "WiFi %s NOT connected, MAC %02x:%02x:%02x:%02x:%02x:%02x\n",
+            global_config.wifiSSID,
+            macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4], macAddr[5]);
     }
 
     lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
