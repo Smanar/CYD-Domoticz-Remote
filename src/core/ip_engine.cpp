@@ -8,6 +8,7 @@
 static WebSocketsClient WSclient;
 static bool connect_ok = false;
 unsigned long total_data_lenght;
+unsigned long last_disconnection_time = 0;
 
 extern bool refreshWidgets;
 
@@ -181,12 +182,14 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
                 syslog.printf("[WSc] Disconnected!\n");
                 connect_ok = false;
                 refreshWidgets = true;
+                last_disconnection_time = millis();
             }
 			break;
 		case WStype_CONNECTED:
 			syslog.printf("[WSc] Connected to url: %s\n", payload);
             connect_ok = true;
             refreshWidgets = true;
+            last_disconnection_time = 0;
 
 			// send message to server when Connected
 			//WSclient.sendTXT("Connected");
@@ -328,6 +331,20 @@ void WS_Run(void)
 void Websocket_loop(void)
 {
     WSclient.loop();
+    // Check for disconnection
+    if (!connect_ok) {
+        // We're not connected, disconnected before?
+        #ifdef NOT_CONNECTED_MAX_MINUTES
+        if ((millis() - last_disconnection_time) > NOT_CONNECTED_MAX_MINUTES * 60 * 1000) // Max not conencted minutes
+        {
+            syslog.println("HTTP connection failed, rebooting");
+            Serial.flush();
+            delay(1000);   // Give time to UDP to send eventual (last) syslog message
+            ESP.restart();
+        }
+    #endif
+
+    }
 }
 
 unsigned long total_WS_lenght(void)
