@@ -124,6 +124,9 @@ void loadInfo(char* textChar, size_t textSize) {
         #ifdef FONT_TO_USE
             " -FONT_TO_USE=" QUOTE(FONT_TO_USE) "\n"
         #endif
+        #ifdef NOT_CONNECTED_MAX_MINUTES
+            " -NOT_CONNECTED_MAX_MINUTES=" QUOTE(NOT_CONNECTED_MAX_MINUTES) "\n"
+        #endif
         #ifdef HIDE_PASSWORD
             " -HIDE_PASSWORD\n"
         #endif
