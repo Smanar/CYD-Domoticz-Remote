@@ -2,6 +2,7 @@
 #include "http_setup.h"
 #include "../conf/global_config.h"
 #include "../core/ip_engine.h"
+#include "../debug/trace.h"
 
 static lv_obj_t * ipEntry;
 static lv_obj_t * portEntry;
@@ -121,7 +122,7 @@ void WS_init(void)
         if (!WS_Running() && ((millis() - last_data_update_ip) > DATA_UPDATE_INTERVAL_IP))
         {
 
-            Serial.println(F("Waiting"));
+            syslog.println("Waiting");
 
             //connect_ok = verify_ip();
             //delay(1000);

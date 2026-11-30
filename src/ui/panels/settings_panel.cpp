@@ -5,6 +5,7 @@
 #include "../../conf/global_config.h"
 #include "../main_ui.h"
 #include "../../ui/navigation.h"
+#include "../../debug/trace.h"
 #include "ArduinoJson.h"
 
 void Init_data_widget_page();
@@ -14,6 +15,7 @@ int pageToChange = 0;
 lv_obj_t * pageName;
 lv_obj_t * pageIsProtected;
 lv_obj_t * pageDeviceList;
+lv_obj_t * syslogServer;
 
 const int y_element_size = 50;
 const int y_seperator_size = 1;
@@ -229,7 +231,7 @@ static void edit_device_list_switch(lv_event_t * e)
             JsonDocument jsonDoc;
             DeserializationError error = deserializeJson(jsonDoc, jsonText);
             if (error) {
-                Serial.printf("%s parsing %s\n", error.c_str(), jsonText);
+                syslog.printf("%s parsing %s\n", error.c_str(), jsonText);
                 char title[100];
                 lv_snprintf(title, sizeof(title), "%s parsing data. New input ignored", error.c_str());
                 lv_obj_t* msgbox = lv_msgbox_create(NULL, title, jsonText, NULL, true);
@@ -244,7 +246,7 @@ static void edit_device_list_switch(lv_event_t * e)
                     global_pages[pageToChange].width[i] = jsonDoc[i]["width"].as<int>();
                     global_pages[pageToChange].height[i] = jsonDoc[i]["height"].as<int>();
                     global_pages[pageToChange].longText[i] = decodeLongText(jsonDoc[i]["longText"].as<const char*>());
-                    Serial.printf("%d: idx=%d, width=%d, height=%d, longText=%d\n", i,
+                    syslog.printf("%d: idx=%d, width=%d, height=%d, longText=%d\n", i,
                         global_pages[pageToChange].ListDevices[i], global_pages[pageToChange].width[i],
                         global_pages[pageToChange].height[i], global_pages[pageToChange].longText[i]);
                 } else {
@@ -349,6 +351,29 @@ static void edit_page_name(lv_event_t * e)
 
         WriteGlobalConfig();
         Init_data_widget_page();
+     }
+}
+
+static void edit_syslogServer(lv_event_t * e)
+{
+    lv_event_code_t code = lv_event_get_code(e);
+    lv_obj_t * ta = lv_event_get_target(e);
+
+    if (code == LV_EVENT_FOCUSED)
+    {
+        kb_show(ta);
+    }
+    else if (code == LV_EVENT_DEFOCUSED)
+    {
+        kb_hide(nullptr);
+    }
+    else if(code == LV_EVENT_READY || code == LV_EVENT_CANCEL) {
+        kb_hide(ta);
+
+        strncpy(global_config.syslogServer, lv_textarea_get_text(ta), sizeof(global_config.syslogServer));
+        checkSyslog();
+
+        WriteGlobalConfig();
      }
 }
 
@@ -493,6 +518,13 @@ void settings_panel_init(lv_obj_t* panel)
     if (global_config.addHeader)
     lv_obj_add_state(toggle, LV_STATE_CHECKED);
     create_settings_widget("Display header", toggle, panel);
+
+    syslogServer = lv_textarea_create(panel);
+    lv_obj_add_event_cb(syslogServer, edit_syslogServer, LV_EVENT_ALL, NULL);
+    lv_textarea_add_text(syslogServer, global_config.syslogServer);
+    lv_textarea_set_one_line(syslogServer, true);
+    lv_obj_set_width(syslogServer, lv_pct(70));
+    create_settings_widget("Syslog server", syslogServer, panel);
 
     dropdown = lv_dropdown_create(panel);
     String pageList = "";

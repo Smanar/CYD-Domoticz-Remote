@@ -6,6 +6,7 @@
 #include "ip_engine.h"
 #include "base64.hpp"
 #include "data_setup.h"
+#include "../debug/trace.h"
 
 #define SIZEOF(arr) (sizeof(arr) / sizeof(*arr))
 
@@ -246,7 +247,7 @@ void Update_device_data(JsonObject RJson2)
 {
     //char buffer[4096];
     //serializeJsonPretty(RJson2, buffer, sizeof(buffer));
-    //Serial.println(buffer);
+    //syslog.println(buffer);
 
     int JSonidx = 0;
 
@@ -277,7 +278,7 @@ void Update_device_data(JsonObject RJson2)
     return;
     }
 
-    Serial.printf("Update device Id: %d, Domo Idx: %d\n", ID, JSonidx);
+    syslog.printf("Update device Id: %d, Domo Idx: %d\n", ID, JSonidx);
 
     bool NeedUpdate = HandleDomoticzData(RJson2, &myDevices[ID]);
 
@@ -346,7 +347,7 @@ int * GetGraphValue(int type, int idx, int *min, int *max, int *scale)
             break;
         default:
             //not supported
-            Serial.printf("Graph not supported on device idx %d, type %d\n", idx, type);
+            syslog.printf("Graph not supported on device idx %d, type %d\n", idx, type);
             return nullptr;
     }
 
@@ -360,14 +361,14 @@ int * GetGraphValue(int type, int idx, int *min, int *max, int *scale)
 
         if (JS.isNull())
         {
-            Serial.printf("Json not available for type %d, url %s\n", type, url);
+            syslog.printf("Json not available for type %d, url %s\n", type, url);
             return nullptr;
         }
 
         // Some debug
         //char buffer2[4096];
         //serializeJsonPretty(doc, buffer2, sizeof(buffer2));
-        //Serial.println(buffer2);
+        //syslog.println(buffer2);
 
         static double tab_origin[24];
         double min_origin = 0;
@@ -463,12 +464,10 @@ int * GetGraphValue(int type, int idx, int *min, int *max, int *scale)
 
         // Scale calcul
         *scale = 1;
-        Serial.println(max_origin - min_origin);
 
         if (((max_origin - min_origin) < 5) && (max_origin - min_origin > 0.0001f))
         {
             *scale = (int)(5.00f / (max_origin - min_origin));
-            Serial.println(*scale);
         }
 
         //Finish table
@@ -503,7 +502,7 @@ bool InitDeviceRequest(Device *dd, const char* c, bool isarray)
     JsonArray JS = doc["result"];
     if (JS.isNull())
     {
-        Serial.println(F("Json not available\n"));
+        syslog.println("Json not available\n");
         return false;
     }
 
@@ -535,7 +534,7 @@ bool InitDeviceRequest(Device *dd, const char* c, bool isarray)
 
         if (!SetNewString(&d->name, i["Name"])) return false;
         
-        //Serial.printf("Initialize Domoticz devices id: %d, name %s\n", d->idx, d->name);
+        //syslog.printf("Initialize Domoticz devices id: %d, name %s\n", d->idx, d->name);
 
         const char* JSondata = i["Data"].as<const char*>();
         const char* type = i["Type"].as<const char*>();
@@ -544,7 +543,7 @@ bool InitDeviceRequest(Device *dd, const char* c, bool isarray)
 
         if (!type || !subtype || !JSondata)
         {
-            Serial.println(F("Json incomplete"));
+            syslog.println("Json incomplete");
             return false;
         }
 
@@ -572,7 +571,7 @@ bool InitDeviceRequest(Device *dd, const char* c, bool isarray)
                     char* tmp_levelname = (char*)realloc(d->levelname, base64Len + 1);
                     if (!tmp_levelname) 
                     {
-                        Serial.println(F("Erreur: Échec realloc levelname"));
+                        syslog.println("Erreur: Échec realloc levelname");
                         return false; // L'ancien d->levelname reste intact
                     }
                     d->levelname = tmp_levelname;
@@ -693,7 +692,7 @@ void GetThermostatValue(int idx, int *min, int *max, float *step, float *setpoin
 
         if (JS.isNull())
         {
-            Serial.println(F("Json not available\n"));
+            syslog.println("Json not available\n");
             return;
         }
 

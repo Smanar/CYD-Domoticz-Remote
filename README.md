@@ -69,6 +69,7 @@ For the hardware part (according to your device) mains settings are in the file 
 	#-DLV_USE_SNAPSHOT=1 # Enable to take screen snapshots (will fail on non PRAM devices)
 	#-DDEBUG_LVGL # Used to internally debug LGVL
 	#-DINTERACTION # To enable remote interaction with panel
+	#-DNOT_CONNECTED_MAX_MINUTES=2 # Wait 2 minutes in case of connection lost before rebooting
 ```
 You have by default only one widget page, but you can add more without problem.   
 - Positive number will be widget ID
@@ -259,3 +260,4 @@ You may also display a message from Domoticz between there 2 indicators. Specify
 ## Troubleshooting    
 - Be sure the device have its IP authorised in the Trusted Networks setting in Domoticz.   
 - If you have problem with the Touchpad, you can force a calibration using the parameter -DFORCECALIBRATE=true. Else you will have it only at first launch.
+- It's possible to send messages to a SYSLOG server (set its name or IP address into settings page, let it empty if not needed). This could avoid long time behind screen to capture this #!?@ message ;-)

@@ -4,10 +4,10 @@
 #include "lvgl.h"
 
 // USED for memorised settings
-#define CONFIG_VERSION 9
+#define CONFIG_VERSION 10
 
 // USED for OTA
-#define APPLICATION_VERSION "26.9.19-1"
+#define APPLICATION_VERSION "26.11.30-1"
 
 #if PAGES < 1
     #error PAGES should be at least 1
@@ -69,6 +69,7 @@ typedef struct _GLOBAL_CONFIG {
     int commandIdx;
     int responseIdx;
     int headerIdx;
+    char syslogServer[64];
 } GLOBAL_CONFIG;
 
 

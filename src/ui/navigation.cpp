@@ -1,6 +1,7 @@
 #include "lvgl.h"
 #include "navigation.h"
 #include "panels/panel.h"
+#include "../debug/trace.h"
 #include "../core/data_setup.h"
 #include "../core/ip_engine.h"
 #include "../conf/global_config.h"
@@ -88,7 +89,7 @@ void navigation_screen(unsigned char active_panel, bool dontLoadData)
 
     char pageName[30];
     getPanelName(active_panel, pageName, sizeof(pageName));
-    Serial.printf("Showing page %d (%s)\n", active_panel, pageName);
+    syslog.printf("Showing page %d (%s)\n", active_panel, pageName);
 
     switch (active_panel)
     {
@@ -177,7 +178,7 @@ bool isPageProtected(int page) {
             interactionActive = false;
             interaction_msgbox = nullptr;
             if (!responseSent) {
-                Serial.printf("Message box deleted\n");
+                syslog.printf("Message box deleted\n");
                 jsonResponse["errorText"] = "canceled";
                 sendInteractionResponse();
             }
@@ -235,7 +236,7 @@ bool isPageProtected(int page) {
     void processInteraction(const char* interactionMessage) {
         // Process interaction only if not empty
         if (*interactionMessage) {
-            Serial.printf("Processing interaction '%s'\n", interactionMessage);
+            syslog.printf("Processing interaction '%s'\n", interactionMessage);
             char buffer[70];
             // Clear interaction request (to avoid looping on same request)
             lv_snprintf(buffer, sizeof(buffer), "/json.htm?type=command&param=udevice&idx=%d&nvalue=0&svalue=", global_config.commandIdx);
@@ -273,7 +274,7 @@ bool isPageProtected(int page) {
                     const char* title = jsonCommand["title"] | "No title given";
                     const char* message = jsonCommand["message"] | "No message given";
                     const int timeOut = jsonCommand["timeOut"] | 10;
-                    Serial.printf("Title: %s\nMessage: %s\nTimeOut: %d\n", title, message, timeOut);
+                    syslog.printf("Title: %s\nMessage: %s\nTimeOut: %d\n", title, message, timeOut);
 
                     // Extract list of buttons, use default one if not specified
                     JsonDocument defaultArray;
@@ -286,7 +287,7 @@ bool isPageProtected(int page) {
 
                     // Extract all button items
                     for (size_t i=0; i < buttonArray.size() && i < INTERACTION_MAX_BUTTONS; i++) {
-                        Serial.printf("Button: %s\n", buttonArray[i].as<const char*>());
+                        syslog.printf("Button: %s\n", buttonArray[i].as<const char*>());
                         char* ptr = (char*) malloc(strlen(buttonArray[i].as<const char*>())+1);
                         strcpy(ptr, buttonArray[i].as<const char*>());
                         buttonsTable[i] = ptr;
@@ -337,7 +338,7 @@ bool isPageProtected(int page) {
                         }
                         // Set first item as selected value
                         jsonResponse["value"] = listArray[0].as<const char*>();
-                        Serial.printf("Full list:\n%s\n", listContent);
+                        syslog.printf("Full list:\n%s\n", listContent);
                         //  Create a normal drop down list
                         lv_obj_t* dropdown1 = lv_dropdown_create(msgbox_content);
                         lv_dropdown_set_options(dropdown1, listContent);
@@ -348,7 +349,7 @@ bool isPageProtected(int page) {
                         // Is this a responseType = string?
                         const char* responseType = jsonCommand["responseType"] | "";
                         if (responseType && !strcmp(responseType, "string")) {
-                            Serial.print("Get a string\n");
+                            syslog.println("Get a string");
                             lv_obj_t* keyboard = lv_keyboard_create(overlay);
                             lv_coord_t height = lv_obj_get_height(msgbox_content);
                             lv_obj_t* text = lv_textarea_create(msgbox_content);
@@ -362,7 +363,7 @@ bool isPageProtected(int page) {
                             lv_obj_align(interaction_msgbox, LV_ALIGN_TOP_MID, 0, 0);
                             // Is this a responseType = number?
                         } else if (responseType && !strcmp(responseType, "number")) {
-                            Serial.print("Get a number\n");
+                            syslog.println("Get a number");
                             lv_obj_t* keyboard = lv_keyboard_create(overlay);
                             lv_obj_t* text = lv_textarea_create(msgbox_content);
                             lv_obj_add_event_cb(text, interaction_textArea_cb, LV_EVENT_VALUE_CHANGED, NULL);
@@ -395,7 +396,7 @@ bool isPageProtected(int page) {
         char buffer[measureJson(jsonResponse) + 1];
         // Try to serialize answer
         if (serializeJson(jsonResponse, buffer, sizeof(buffer))) {
-            Serial.printf("Interaction response '%s'\n", buffer);
+            syslog.printf("Interaction response '%s'\n", buffer);
             // Send message back if response IDX defined
             if (global_config.responseIdx) {
                 // Make a buffer with size of encoded command + size of URL
@@ -406,7 +407,7 @@ bool isPageProtected(int page) {
                 HTTPGETRequest(buffer2);
             }
         } else {
-            Serial.printf("Can't serialize response, initial error %s\n", jsonResponse["errorText"].as<const char*>());
+            syslog.printf("Can't serialize response, initial error %s\n", jsonResponse["errorText"].as<const char*>());
         }
         responseSent = true;
     }
@@ -414,7 +415,7 @@ bool isPageProtected(int page) {
 
 //  Here, we're called by a change of headerIdx
 void processHeader(const char* message) {
-    Serial.printf("Processing header '%s'\n", message);
+    syslog.printf("Processing header '%s'\n", message);
     if (headerMessage) {
         free(headerMessage);
     }

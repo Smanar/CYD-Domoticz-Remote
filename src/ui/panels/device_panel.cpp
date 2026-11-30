@@ -6,6 +6,7 @@
 #include "../../core/data_setup.h"
 #include "../../conf/global_config.h"
 #include "../../core/ip_engine.h"
+#include "../../debug/trace.h"
 #include "../main_ui.h"
 
 
@@ -732,13 +733,13 @@ void device_panel_init(lv_obj_t* panel)
 #endif
             lv_obj_set_style_text_font(chart, &small_font, 0);
 
-            Serial.printf("Making chart with Range %d > %d and scale=%d\n",min , max, scale);
+            syslog.printf("Making chart with Range %d > %d and scale=%d\n",min , max, scale);
 
             uint16_t i;
             for (i = 0; i < 24; i++)
             {
                 lv_chart_set_next_value(chart, ser1, pTab[i]);
-                //Serial.printf("Using values %d\n", pTab[i] );
+                //syslog.printf("Using values %d\n", pTab[i] );
             }
 
             //For float value
@@ -751,7 +752,7 @@ void device_panel_init(lv_obj_t* panel)
         }
         else
         {
-            Serial.printf("Can't retreive graph value for %s\n", SelectedDevice->name);
+            syslog.printf("Can't retreive graph value for %s\n", SelectedDevice->name);
         }
 #endif
 
@@ -773,7 +774,7 @@ void device_panel_init(lv_obj_t* panel)
     }
 */
    if (!deviceTypeFound) {
-        Serial.printf("Can't decode device %s, type %d\n", SelectedDevice->name, SelectedDevice->type);
+        syslog.printf("Can't decode device %s, type %d\n", SelectedDevice->name, SelectedDevice->type);
     }
 
     // Back button

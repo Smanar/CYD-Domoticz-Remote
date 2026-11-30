@@ -88,7 +88,7 @@ void tools_panel_init(lv_obj_t* panel)
     // https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/system/mem_alloc.html#:%7E:text=Due%20to%20a%20technical%20limitation,allocated%20at%20runtime%20as%20heap.
     // esp_get_free_heap_size() ???
 
-    char Text[500];
+    char Text[700];
     loadInfo(Text, sizeof(Text));
 
     lv_obj_t * textarea_tool = lv_textarea_create(cont2);

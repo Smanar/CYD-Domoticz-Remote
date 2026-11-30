@@ -4,6 +4,7 @@
 #include "helper.h"
 #include "data_setup.h"
 #include "../ui/navigation.h"
+#include "../debug/trace.h"
 
 #if LV_USE_SNAPSHOT != 0
     #include "core/screen_snapshot.h"
@@ -80,7 +81,7 @@ void OTAUpdate()
                 size_t bytes_written = Update.write(buff, bytes_read);
                 if (bytes_read != bytes_written)
                 {
-                    Serial.printf("Unexpected error in OTA: %d %d %d\n", bytes_to_read, bytes_read, bytes_written);
+                    syslog.printf("Unexpected error in OTA: %d %d %d\n", bytes_to_read, bytes_read, bytes_written);
                     break;
                 }
                 offset += bytes_written;
@@ -89,7 +90,7 @@ void OTAUpdate()
                 //lv_task_handler();
 
                 lv_bar_set_value(bar1, offset * 100 / totalLength , LV_ANIM_ON);
-                Serial.printf("OTA %d %\n", offset * 100 / totalLength );
+                syslog.printf("OTA %d %\n", offset * 100 / totalLength );
 
                 //Display loading bar
                 unsigned long now = millis();
@@ -252,7 +253,7 @@ void OTA_init(void)
   {
     HTTPUpload& upload = server.upload();
     if (upload.status == UPLOAD_FILE_START){
-        Serial.printf("Update firmware: %s\n", upload.filename.c_str());
+        syslog.printf("Update firmware: %s\n", upload.filename.c_str());
         if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
             //start with max available size
             Update.printError(Serial);
@@ -264,7 +265,7 @@ void OTA_init(void)
         }
     } else if (upload.status == UPLOAD_FILE_END) {
         if (Update.end(true)) { //true to set the size to the current progress
-            Serial.printf("Firmware ok, size %u\nRebooting...\n", upload.totalSize);
+            syslog.printf("Firmware ok, size %u\nRebooting...\n", upload.totalSize);
         } else {
             Update.printError(Serial);
         }
@@ -284,14 +285,14 @@ void OTA_init(void)
   {
     HTTPUpload& upload = server.upload();
     if (upload.status == UPLOAD_FILE_START) {                       // We're starting file upload
-        Serial.printf("Download: %s\n", upload.filename.c_str());
+        syslog.printf("Download: %s\n", upload.filename.c_str());
         downloadError = false;                                      // Clear error flag
         tmpFile = LittleFS.open(TMP_FILE, "w");                     // Open a temporary file to avoid destroying target if error in process
         if (!tmpFile) downloadError = true;                         // Error openiung temp file
     } else if (upload.status == UPLOAD_FILE_WRITE) {                // We're loading a buffer
         if (!downloadError) {
             if (tmpFile.write(upload.buf, upload.currentSize) != upload.currentSize) {
-                Serial.printf("Error writting %s\n", TMP_FILE);
+                syslog.printf("Error writting %s\n", TMP_FILE);
                 tmpFile.close();
                 LittleFS.remove(TMP_FILE);
                 downloadError = true;
@@ -302,7 +303,7 @@ void OTA_init(void)
             tmpFile.flush();
             tmpFile.close();
             if (checkJsonConfig((char *) TMP_FILE)) {               // Is received file a correct one?
-                Serial.print("Upload ok\nRebooting...\n");
+                syslog.println("Upload ok - Rebooting...");
                 LittleFS.remove(SETTINGS_FILE);                     // Delete existing settings file
                 LittleFS.rename(TMP_FILE, SETTINGS_FILE);           // Rename tmp file to settings
             } else {
@@ -336,17 +337,17 @@ void OTA_init(void)
 
   /* Handling ESP restart */
   server.on("/restart", HTTP_GET, [&]() {
-        Serial.println("/restart received");
+        syslog.println("/restart received");
         delay(1000);
         ESP.restart();
     });
 
     server.on("/debug", HTTP_GET, [&]() {
-        Serial.println("/debug received");
+        syslog.println("/debug received");
         server.sendHeader("Connection", "close");
         JsonDocument debugInfo;
 
-        char text[350];
+        char text[700];
         loadInfo(text, sizeof(text));
         char* oneLine = strtok(text, "\n");
         int i = 0;
@@ -381,7 +382,7 @@ void OTA_init(void)
     #if LV_USE_SNAPSHOT != 0
     /* Handling screen snapshot */
     server.on("/snapshot", HTTP_GET, [&]() {
-            Serial.println("/snapshot received");
+            syslog.println("/snapshot received");
             takeSnapshot();
             File file = LittleFS.open(SNAPSHOT_FILE, "r");                  // Open the file
             if (file) {                                                     // File opened?

@@ -5,6 +5,7 @@
 #include "conf/global_config.h"
 #include "ip_engine.h"
 #include "../ui/navigation.h"
+#include "../debug/trace.h"
 #include "esp_wifi.h"
 
 extern unsigned long runningTime(void);
@@ -95,6 +96,12 @@ void loadInfo(char* textChar, size_t textSize) {
             macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4], macAddr[5]);
     }
 
+    if (global_config.syslogServer[0]) {
+        lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
+            "Syslog server: %s\n",
+            global_config.syslogServer);
+    }
+    
     lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
         "Compiled with:\n"
         #ifdef USER_SETUP_LOADED
@@ -260,7 +267,7 @@ uint8_t decodeLongText(const char* longTextCode) {
             return longTextMapping[i].value;
         }
     }
-   Serial.printf("Bad longText code '%s'\n", longTextCode);
+   syslog.printf("Bad longText code '%s'\n", longTextCode);
    return longTextMapping[0].value;
 }
 
@@ -271,6 +278,6 @@ char* encodeLongText(uint8_t longTextCode) {
             return longTextMapping[i].name;
         }
     }
-   Serial.printf("Bad longText code '%d'\n", longTextCode);
+   syslog.printf("Bad longText code '%d'\n", longTextCode);
    return longTextMapping[0].name;
 }

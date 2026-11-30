@@ -5,6 +5,7 @@
 #include "lvgl.h"
 #include "../ui/navigation.h"
 #include "ip_engine.h"
+#include "../debug/trace.h"
 
 #ifndef LV_VDB_SIZE
 #if defined(ARDUINO_ARCH_ESP8266)
@@ -235,7 +236,7 @@ IRAM_ATTR void GT911_setXY(int8_t contacts, GTPoint* points)
 
 void _TC::init(void)
 {
-    Serial.println("Init 911 driver\n");
+    syslog.println("Init 911 driver\n");
 
     Wire.begin(TOUCH_SDA, TOUCH_SCL, (uint32_t)I2C_TOUCH_FREQUENCY);
     delay(500);
@@ -264,29 +265,24 @@ void _TC::init(void)
 
     if(info->xResolution != 0 && info->yResolution != 0)
     {
-        Serial.printf("Driver GT911 started: (%dx%d)\n", info->xResolution, info->yResolution);
+        syslog.printf("Driver GT911 started: (%dx%d)\n", info->xResolution, info->yResolution);
     }
     else
     {
-        Serial.printf("Driver GT911 failed\n");
+        syslog.printf("Driver GT911 failed\n");
     }
 
     // Do it again ?
     Wire.begin(TOUCH_SDA, TOUCH_SCL, (uint32_t)I2C_TOUCH_FREQUENCY);
-
-    Serial.print("Check ACK on addr request on 0x");
-    Serial.print(touch.i2cAddr, HEX);
-
     Wire.beginTransmission(touch.i2cAddr);  
     int error = Wire.endTransmission();
     if (error == 0)
     {    
-        Serial.println(": SUCCESS");   
+        syslog.printf("Check ACK on addr request on 0x%0x : ok\n", touch.i2cAddr);   
     }
     else
     {
-        Serial.print(": ERROR #");
-        Serial.println(error);
+        syslog.printf("Check ACK on addr request on 0x%0x : ERROR %d\n", touch.i2cAddr, error);
     }
 
 }
@@ -327,7 +323,7 @@ void touchscreen_calibrate(bool force)
         return;
     }
 
-    Serial.println(F("Starting calibration"));
+    syslog.println("Starting calibration");
 
     tft.fillScreen(TFT_BLACK);
 #ifdef ARDUINO_GFX
@@ -381,8 +377,8 @@ void touchscreen_calibrate(bool force)
     global_config.screenCalYMult = (float)yDist / (float)(y2 - y1);
     global_config.screenCalYOffset = 20.0 - ((float)y1 * global_config.screenCalYMult);
 
-    Serial.printf("Calibration coef: %.1f , %.1f\n", global_config.screenCalXMult,global_config.screenCalYMult);
-    Serial.printf("Calibration offset: %.1f , %.1f\n", global_config.screenCalXOffset, global_config.screenCalYOffset);
+    syslog.printf("Calibration coef: %.1f , %.1f\n", global_config.screenCalXMult,global_config.screenCalYMult);
+    syslog.printf("Calibration offset: %.1f , %.1f\n", global_config.screenCalXOffset, global_config.screenCalYOffset);
 
 
 #if 0
@@ -408,7 +404,7 @@ void screen_setBrightness(byte brightness)
 #ifdef ARDUINO_GFX
     #ifdef ESP32_S3TOUCHLCD7
         if (expander) {
-            Serial.printf("Set brightness %d\n", brightness);
+            syslog.printf("Set brightness %d\n", brightness);
             expander->digitalWrite(2, brightness? 1 : 0);
         }
     #endif
@@ -438,7 +434,7 @@ void screen_timer_wake()
 
     // Reset cpu freq
     setCpuFrequencyMhz(CPU_FREQ_HIGH);
-    Serial.printf("CPU Speed: %d MHz\n", ESP.getCpuFreqMHz());
+    syslog.printf("CPU Speed: %d MHz\n", ESP.getCpuFreqMHz());
 }
 
 void screen_timer_sleep(lv_timer_t *timer)
@@ -450,14 +446,14 @@ void screen_timer_sleep(lv_timer_t *timer)
     #ifdef AUTO_BRIGHTNESS
         int cds = analogRead(CDS);
         //int cds = analogReadMilliVolts(CDS);
-        Serial.printf("CDS value: %d\n", cds);
+        syslog.printf("CDS value: %d\n", cds);
 
         //value from sensor is 0(light)-4096(dark) so invert value to 0(dark)-4096(light) and divide with 16,06 to get 0-255
         int b = (4096 -(cds))/16.06; 
         if (b>= global_config.brightness) b = global_config.brightness; //if value b is higher than config settings use config settings
         if (b < 0) b = 0; // For negative values
         if (b< 10) b = 10; //if value b is lower than 10 set 10 as lowest brightness
-        Serial.printf("Brightness value: %d\n", b);
+        syslog.printf("Brightness value: %d\n", b);
 
         screen_setBrightness(b);
     #else
@@ -466,7 +462,7 @@ void screen_timer_sleep(lv_timer_t *timer)
 
         // Screen is off, no need to make the cpu run fast, the user won't notice ;)
         setCpuFrequencyMhz(CPU_FREQ_LOW);
-        Serial.printf("CPU Speed: %d MHz\n", ESP.getCpuFreqMHz());
+        syslog.printf("CPU Speed: %d MHz\n", ESP.getCpuFreqMHz());
     #endif
 }
 
@@ -658,7 +654,7 @@ void screen_setup()
     //Need calibration ?
     touchscreen_calibrate(FORCECALIBRATE);
 
-    Serial.printf("Display buffer size: %d bytes\n", VDBsize);
+    syslog.printf("Display buffer size: %d bytes\n", VDBsize);
 
 #ifdef DYNAMICVDFBUFFER
     #ifdef ESP32
@@ -675,7 +671,7 @@ void screen_setup()
 
     if (!buf)
     {
-        Serial.println(F("LVGL disp_draw_buf allocate failed!"));
+        syslog.println("LVGL disp_draw_buf allocate failed!");
         // Rapid blink to show the error visualy
         while (true)
         {

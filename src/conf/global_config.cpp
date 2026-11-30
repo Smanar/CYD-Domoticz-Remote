@@ -3,6 +3,7 @@
 #include "lvgl.h"
 #include "global_config.h"
 #include "json_config.h"
+#include "../debug/trace.h"
 
 GLOBAL_CONFIG global_config = {0};
 GLOBAL_PAGE global_pages[PAGES] = {0};
@@ -34,7 +35,7 @@ void VerifyOldVersion(){
 
     if (!preferences.begin("global_config", true)) 
     {
-        Serial.println("No preferences found in memory!");
+        syslog.println("No preferences found in memory!");
         global_config.version = 0;
         return;
     }
@@ -46,11 +47,11 @@ void VerifyOldVersion(){
     unsigned char version = prefBuffer[0];
     preferences.end();
 
-    Serial.printf("Old Config version: %d\n", version);
+    syslog.printf("Old Config version: %d\n", version);
 
     // Convert V3 to last version if needed
     if (version == 3) {
-        Serial.println(F("Converting preferences from V3 to last version"));
+        syslog.println("Converting preferences from V3 to last version");
         //Load old settings
         GLOBAL_CONFIG_V3 configV3 = {0};
         if (!preferences.begin("global_config", true)) return;
@@ -95,7 +96,7 @@ void VerifyOldVersion(){
 
 #if 0
         //Clear old data
-        Serial.println(F("Clearing Global Config"));
+        syslog.println("Clearing Global Config");
         if (!preferences.begin("global_config", false)) return;
         preferences.clear();
         preferences.end();
@@ -107,7 +108,7 @@ void VerifyOldVersion(){
 
 void Updatejsonversion(void)
 {
-    Serial.printf("Entering %s with version=%d\n", __func__, global_config.version);   ////
+    syslog.printf("Entering %s with version=%d\n", __func__, global_config.version);   ////
     if ( global_config.version <= 6 )
     {
         strcpy(global_config.protectionPassword, "");
@@ -127,6 +128,11 @@ void Updatejsonversion(void)
     {
         global_config.addHeader = false;
         global_config.headerIdx = 0;
+    }
+
+    if ( global_config.version <= 9 )
+    {
+        strcpy(global_config.syslogServer, "");
     }
 
     global_config.version == CONFIG_VERSION;
@@ -159,7 +165,7 @@ void LoadGlobalConfig() {
     // Check for version
     if (global_config.version < CONFIG_VERSION)
     {
-        Serial.printf("Old version %d found, upgrading to %d\n", global_config.version, CONFIG_VERSION);
+        syslog.printf("Old version %d found, upgrading to %d\n", global_config.version, CONFIG_VERSION);
         Updatejsonversion();
     }
 
