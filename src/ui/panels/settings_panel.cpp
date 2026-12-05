@@ -15,7 +15,9 @@ int pageToChange = 0;
 lv_obj_t * pageName;
 lv_obj_t * pageIsProtected;
 lv_obj_t * pageDeviceList;
+#ifdef USE_SYSLOG
 lv_obj_t * syslogServer;
+#endif
 
 const int y_element_size = 50;
 const int y_seperator_size = 1;
@@ -354,6 +356,7 @@ static void edit_page_name(lv_event_t * e)
      }
 }
 
+#ifdef USE_SYSLOG
 static void edit_syslogServer(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
@@ -376,6 +379,7 @@ static void edit_syslogServer(lv_event_t * e)
         WriteGlobalConfig();
      }
 }
+#endif
 
 static void edit_protect_password_cb(lv_event_t * e)
 {
@@ -519,12 +523,14 @@ void settings_panel_init(lv_obj_t* panel)
     lv_obj_add_state(toggle, LV_STATE_CHECKED);
     create_settings_widget("Display header", toggle, panel);
 
+#ifdef USE_SYSLOG
     syslogServer = lv_textarea_create(panel);
     lv_obj_add_event_cb(syslogServer, edit_syslogServer, LV_EVENT_ALL, NULL);
     lv_textarea_add_text(syslogServer, global_config.syslogServer);
     lv_textarea_set_one_line(syslogServer, true);
     lv_obj_set_width(syslogServer, lv_pct(70));
     create_settings_widget("Syslog server", syslogServer, panel);
+#endif
 
     dropdown = lv_dropdown_create(panel);
     String pageList = "";

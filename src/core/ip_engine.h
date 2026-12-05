@@ -9,5 +9,5 @@ bool WS_Running(void);
 void InitIPEngine(void);
 unsigned long total_WS_lenght(void);
 
-bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool filter=false);
+bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool filter=false, const JsonDocument *customFilter=nullptr);
 void subscribedeviceWS(short r, const char *c);

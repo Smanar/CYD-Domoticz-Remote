@@ -6,6 +6,8 @@
 //  They can also sens messages to syslog, should a server name be defined.
 //
 
+#ifdef USE_SYSLOG
+
 #include "Arduino.h"
 #include "../conf/global_config.h"
 #include "WiFi.h"
@@ -30,3 +32,5 @@ void checkSyslog(void){
         }
     }
 }
+
+#endif // USE_SYSLOG

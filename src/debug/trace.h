@@ -1,14 +1,18 @@
 //      Trace functions
 //
-//  These functions are substitute for Serial.print*
-//
-//  By default, they write messages to Serial, as their "standard" version does.
-//  They can also sens messages to syslog, should a server name be defined.
+//  By default, "syslog" is only an alias of Serial (no extra code, no extra RAM).
+//  With -DUSE_SYSLOG, messages are also sent to a syslog server, if one is defined.
 //
 
 #pragma once
-#include "PicoSyslog.h"
+#include "Arduino.h"
 
-extern PicoSyslog::Logger syslog;
+#ifdef USE_SYSLOG
+    #include "PicoSyslog.h"
 
-void checkSyslog(void);
+    extern PicoSyslog::Logger syslog;
+    void checkSyslog(void);
+#else
+    #define syslog Serial
+    inline void checkSyslog(void) {}
+#endif

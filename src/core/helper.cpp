@@ -96,11 +96,13 @@ void loadInfo(char* textChar, size_t textSize) {
             macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4], macAddr[5]);
     }
 
+    #ifdef USE_SYSLOG
     if (global_config.syslogServer[0]) {
         lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
             "Syslog server: %s\n",
             global_config.syslogServer);
     }
+    #endif
     
     lv_snprintf(textChar + strlen(textChar), textSize - strlen(textChar),
         "Compiled with:\n"
@@ -133,6 +135,9 @@ void loadInfo(char* textChar, size_t textSize) {
         #endif
         #ifdef NOT_CONNECTED_MAX_MINUTES
             " -NOT_CONNECTED_MAX_MINUTES=" QUOTE(NOT_CONNECTED_MAX_MINUTES) "\n"
+        #endif
+        #ifdef USE_SYSLOG
+            " -USE_SYSLOG\n"
         #endif
         #ifdef HIDE_PASSWORD
             " -HIDE_PASSWORD\n"

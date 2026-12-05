@@ -353,8 +353,15 @@ int * GetGraphValue(int type, int idx, int *min, int *max, int *scale)
 
     snprintf(url, sizeof(url), "%s%s&idx=%d&range=day", base_url, sensor_type, idx);
 
+    // Only keep the date and the values used for graphs
+    JsonDocument graphFilter;
+    for (const char* key : {"d", "te", "hu", "eu", "u", "v", "mm", "sp", "uvi"})
+    {
+        graphFilter["result"][0][key] = true;
+    }
+
     JsonDocument doc;
-    if (HTTPGETRequestWithReturn(url, &doc))
+    if (HTTPGETRequestWithReturn(url, &doc, false, &graphFilter))
     {
         JsonArray JS;
         JS = doc["result"];
@@ -497,7 +504,17 @@ bool InitDeviceRequest(Device *dd, const char* c, bool isarray)
         String url = "/json.htm?type=command&param=getdevices&rid=" + String(c);
     #endif
 
-    if (!HTTPGETRequestWithReturn((char *)url.c_str(), &doc)) return false;
+    // Only keep the fields read below and in HandleDomoticzData()
+    // A field missing from this list will be silently empty
+    JsonDocument deviceFilter;
+    for (const char* key : {"idx", "Name", "ID", "Data", "Type", "SubType", "SwitchType", "Image",
+                            "Level", "LevelNames", "MaxDimLevel", "Rain", "DirectionStr", "Speed",
+                            "Gust", "Temp"})
+    {
+        deviceFilter["result"][0][key] = true;
+    }
+
+    if (!HTTPGETRequestWithReturn(url.c_str(), &doc, false, &deviceFilter)) return false;
 
     JsonArray JS = doc["result"];
     if (JS.isNull())

@@ -43,6 +43,8 @@ lv_snprintf(buff, 256, "/json.htm?type=devices&filter=%s&used=true&order=Name",t
     lv_snprintf(buff, 256, "/json.htm?type=command&param=getdevices&filter=%s&used=true&order=Name",text2);
 #endif
 
+    free(text2);
+
     if (!HTTPGETRequestWithReturn(buff, &doc, true)) return;
 
     JsonArray JS;
