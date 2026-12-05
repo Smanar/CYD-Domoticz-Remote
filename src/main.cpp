@@ -1,5 +1,6 @@
 #include <Esp.h>
 
+#include "debug/trace.h"
 #include "conf/global_config.h"
 #include "conf/json_config.h"
 #include "core/screen_driver.h"
@@ -37,7 +38,7 @@ static void scr_event_cb(lv_event_t * e)
 
     if (dir == LV_DIR_LEFT)
     {
-        Serial.printf("Starting left gesture at page %d\n", p);
+        syslog.printf("Starting left gesture at page %d\n", p);
         if (p < MAX_PANEL_SCROLL - 1) p += 1;
 
         int i = default_page;
@@ -53,7 +54,7 @@ static void scr_event_cb(lv_event_t * e)
     }
     else if (dir == LV_DIR_RIGHT)
     {
-        Serial.printf("Starting right gesture at page %d\n", p);
+        syslog.printf("Starting right gesture at page %d\n", p);
         if (p > 0) p -=1;
 
         int i = default_page;
@@ -81,7 +82,7 @@ void setup() {
 
     Serial.begin(115200);
     delay(500);    // add a delay to be sure the serial is ready, while(!Serial) has, to my knowledge. no effect on a nodeMcu
-    Serial.println(F("Starting application"));
+    syslog.println("Starting application");
 
     JsonSetting_Init(); // Prepare json settings
     LoadGlobalConfig(); // Load setting
@@ -133,7 +134,7 @@ void setup() {
     #endif
 
     screen_setup(); // Set display
-    Serial.println(F("Screen init done"));
+    syslog.println("Screen init done");
     #ifdef ESP32_S3TOUCHLCD7
         ioExpanderInit();
     #endif
@@ -161,7 +162,7 @@ void setup() {
     #endif
 
         //Some settings log
-        Serial.printf("Brightness value: %d\n", global_config.brightness);
+        syslog.printf("Brightness value: %d\n", global_config.brightness);
         
         InitIPEngine(); // IP stuff
         wifi_init(); // Wifi initialisation
@@ -175,7 +176,7 @@ void setup() {
     //make_sound(500,500);
     //dumpConfig();
 
-    Serial.println(F("Application ready"));
+    syslog.println("Application ready");
 
     //Set defaut Style
     nav_style_setup();

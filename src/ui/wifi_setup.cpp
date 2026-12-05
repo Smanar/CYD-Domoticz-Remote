@@ -1,6 +1,7 @@
 #include "lvgl.h"
 #include "WiFi.h"
 #include "wifi_setup.h"
+#include "../debug/trace.h"
 #include "../conf/global_config.h"
 #include "navigation.h"
 #include "Arduino.h"
@@ -34,7 +35,7 @@ static void ta_event_cb(lv_event_t * e) {
             global_config.wifiConfigured = true;
             strncpy(global_config.wifiPassword, txt, sizeof(global_config.wifiPassword) - 1);
             global_config.wifiPassword[sizeof(global_config.wifiPassword) - 1] = '\0';
-            //Serial.println(txt); // Don't print pass on log
+            //syslog.println(txt); // Don't print pass on log
             WriteGlobalConfig();
         }
     }
@@ -77,7 +78,7 @@ static void wifi_btn_event_handler(lv_event_t * e){
         strncpy(global_config.wifiSSID, ssid, sizeof(global_config.wifiSSID) - 1);
         global_config.wifiSSID[sizeof(global_config.wifiSSID) - 1] = '\0';
 
-        Serial.println(global_config.wifiSSID);
+        syslog.printf("%s", global_config.wifiSSID);
         wifi_pass_entry(ssid);
     }
 }
@@ -153,14 +154,16 @@ int print_timer = 0;
 // Called when WiFi is connected and IP set
 //  Force widget refresh to get last version of devices value
 void WiFiGotIP(WiFiEvent_t event, WiFiEventInfo_t info) {
+    checkSyslog();
     IPAddress localIp = WiFi.localIP();
-    Serial.printf("Got IP %d.%d.%d.%d\n", localIp[0], localIp[1], localIp[2], localIp[3]);
+    syslog.printf("Got IP %d.%d.%d.%d\n", localIp[0], localIp[1], localIp[2], localIp[3]);
     refreshWidgets = true;  // Refresh widget if currently displayed
 }
 
 // Called when WiFi is disconnected
 void WiFiLost(WiFiEvent_t event, WiFiEventInfo_t info) {
-    Serial.printf("WiFi disconnected\n");
+    checkSyslog();
+    syslog.printf("WiFi disconnected\n");
     refreshWidgets = true;  // Refresh widget if currently displayed
 }
 
@@ -204,8 +207,7 @@ void wifi_init()
         #endif
     #endif
 
-    Serial.print(F("Wifi connecting to SSID: "));
-    Serial.println(global_config.wifiSSID);
+    syslog.printf("Wifi connecting to SSID: %s\n", global_config.wifiSSID);
     WiFi.onEvent(WiFiGotIP, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
     WiFi.onEvent(WiFiLost, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.begin(global_config.wifiSSID, global_config.wifiPassword);
@@ -219,20 +221,21 @@ void wifi_init()
         {
             print_timer = millis();
             int status = WiFi.status();
-            Serial.printf("WiFi Status: %s\n", (status < 7) ? errs[status] : "Unknown");
+            syslog.printf("WiFi Status: %s\n", (status < 7) ? errs[status] : "Unknown");
         }
 
-        //if (millis() - startAttempt > 15000) // 15 secondes
-        //{
-        //    Serial.println(F("WiFi connection failed, back to config"));
-        //    global_config.wifiConfigured = false;
-        //    wifi_init();
-        //    return;
-        //}
+        #ifdef NOT_CONNECTED_MAX_MINUTES
+            if ((millis() - startAttempt) > NOT_CONNECTED_MAX_MINUTES * 60 * 1000) // Max not conencted minutes
+            {
+                syslog.println("WiFi connection failed, rebooting");
+                Serial.flush();
+                ESP.restart();
+            }
+        #endif
         
         lv_timer_handler();
         //lv_task_handler();
     }
-    Serial.println(F("Wifi connected"));
+    syslog.println("Wifi connected");
 }
 

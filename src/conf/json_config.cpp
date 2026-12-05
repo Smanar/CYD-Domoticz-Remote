@@ -3,6 +3,7 @@
 #include "global_config.h"
 #include "json_config.h"
 #include "../core/helper.h"
+#include "../debug/trace.h"
 
 extern GLOBAL_CONFIG global_config;
 
@@ -29,6 +30,7 @@ JsonDocument loadJson() {
     settings["wifiPassword"] = global_config.wifiPassword;
     settings["ServerHost"] = global_config.ServerHost;
     settings["ServerPort"] = global_config.ServerPort;
+    settings["syslogServer"] = global_config.syslogServer;
     settings["color_scheme"] = global_config.color_scheme;
     settings["brightness"] = global_config.brightness;
     settings["screenTimeout"] = global_config.screenTimeout;
@@ -67,17 +69,17 @@ void writeJsonConfig() {
     JsonDocument settings = loadJson();                             // Load JSON data
     File settingsFile = LittleFS.open(SETTINGS_FILE, "w");          // Open settings file
     if (!settingsFile) {                                            // Error opening?
-        Serial.printf("Can't open %s for write\n", SETTINGS_FILE);
+        syslog.printf("Can't open %s for write\n", SETTINGS_FILE);
         return;
     }
 
     uint16_t bytes = serializeJsonPretty(settings, settingsFile);   // Write JSON structure to file
     if (!bytes) {                                                   // Error writting?
-        Serial.printf("Can't write %s\n", SETTINGS_FILE);
+        syslog.printf("Can't write %s\n", SETTINGS_FILE);
     }
     settingsFile.flush();                                           // Flush file
     settingsFile.close();                                           // Close it
-    Serial.printf("Settings written in %s\n", SETTINGS_FILE);
+    syslog.printf("Settings written in %s\n", SETTINGS_FILE);
 }
 
 //
@@ -105,14 +107,14 @@ bool readJsonConfig(const char* jsonFile) {
 
     File settingsFile = LittleFS.open(jsonFile, "r");               // Open settings file
     if (!settingsFile) {                                            // Error opening?
-        Serial.printf("Can't open %s for read\n", jsonFile);
+        syslog.printf("Can't open %s for read\n", jsonFile);
         return false;
     }
 
     auto error = deserializeJson(settings, settingsFile);           // Read settings
     settingsFile.close();                                           // Close file
     if (error) {                                                    // Error reading JSON?
-        Serial.printf("Failed to parse %s", jsonFile);
+        syslog.printf("Failed to parse %s", jsonFile);
         return false;
     }
 
@@ -138,6 +140,8 @@ bool readJsonConfig(const char* jsonFile) {
     charPtr = settings["ServerHost"].as<const char*>();
     if (charPtr) strncpy(global_config.ServerHost, charPtr,sizeof(global_config.ServerHost));
     global_config.ServerPort = settings["ServerPort"].as<unsigned short>();
+    charPtr = settings["syslogServer"].as<const char*>();
+    if (charPtr) strncpy(global_config.syslogServer, charPtr,sizeof(global_config.syslogServer));
     for (uint p=0; p<PAGES; p++) {
         charPtr = settings["pages"][p]["name"].as<const char*>();
         if (charPtr) strncpy(global_pages[p].name, charPtr, sizeof(global_pages[p].name));
@@ -148,7 +152,7 @@ bool readJsonConfig(const char* jsonFile) {
                 global_pages[p].width[i] = settings["pages"][p]["idx"][i]["width"].as<int>();
                 global_pages[p].height[i] = settings["pages"][p]["idx"][i]["height"].as<int>();
                 global_pages[p].longText[i] = decodeLongText(settings["pages"][p]["idx"][i]["longText"].as<const char*>());
-                Serial.printf("%d: idx=%d, width=%d, height=%d, longText=%d\n", i,
+                syslog.printf("%d: idx=%d, width=%d, height=%d, longText=%d\n", i,
                     global_pages[p].ListDevices[i], global_pages[p].width[i],
                     global_pages[p].height[i], global_pages[p].longText[i]);
             } else {
@@ -183,7 +187,7 @@ void dumpConfig() {
     String buffer;
     JsonDocument settings = loadJson();                                          // Load JSON data
     serializeJsonPretty(settings, buffer);
-    Serial.println(buffer);
+    syslog.printf("%s", buffer.c_str());
 }
 
 void JsonSetting_Init(void)
@@ -191,29 +195,29 @@ void JsonSetting_Init(void)
     bool lastStatus;
     lastStatus = LittleFS.begin();
     if (!lastStatus) {
-        Serial.println(F("Formattiong LittleFS!"));
+        syslog.println("Formattiong LittleFS!");
         lastStatus = LittleFS.begin(true);
     }
     size_t usedBytes = LittleFS.usedBytes();
     size_t totalBytes = LittleFS.totalBytes();
     size_t remainingBytes = totalBytes - usedBytes;
-    Serial.printf("LittleFS %s, %d kB free (%d%%)\n", lastStatus?"ok":"*BAD*", remainingBytes / 1024, (100 * remainingBytes) / totalBytes);
+    syslog.printf("LittleFS %s, %d kB free (%d%%)\n", lastStatus?"ok":"*BAD*", remainingBytes / 1024, (100 * remainingBytes) / totalBytes);
 
     // List content of LittleFS
     #ifdef DUMP_FILE_SYSTEM
         String path = "/";
         File dir = LittleFS.open(path);
-        Serial.println("Files saved:");
+        syslog.println("Files saved:");
         File entry = dir.openNextFile();
         short fileCount = 0;
         while(entry){
             String fileName = String(entry.name());
             fileName = path + fileName;
-            Serial.printf("\t%s\n", fileName.c_str());
+            syslog.printf("\t%s\n", fileName.c_str());
             fileCount++;
             entry = dir.openNextFile();
         }
-        Serial.printf("\t%d file%s found\n", fileCount, fileCount != 1?"s":"");
+        syslog.printf("\t%d file%s found\n", fileCount, fileCount != 1?"s":"");
         dir.close();
     #endif
 }

@@ -1,4 +1,5 @@
 #include "lvgl.h"
+#include "../debug/trace.h"
 
 #if LV_USE_SNAPSHOT != 0
     #include "screen_snapshot.h"
@@ -43,13 +44,13 @@
             uint32_t image_size = snap->header.w * snap->header.h * (bpp / 8); 
             uint32_t file_size = header_size + image_size;
         
-            Serial.printf("Snapshot %dx%d, file size %d\n", snap->header.w, snap->header.h, file_size);
+            syslog.printf("Snapshot %dx%d, file size %d\n", snap->header.w, snap->header.h, file_size);
             Serial.flush();
 
             // Allocate memory for the BMP data
             uint8_t *bmp_data = (uint8_t *)heap_caps_malloc(file_size, MALLOC_CAP_32BIT | MALLOC_CAP_SPIRAM);
             if (!bmp_data) {
-                Serial.println("Failed to allocate memory for BMP data");
+                syslog.println("Failed to allocate memory for BMP data");
                 lv_snapshot_free(snap);
                 return;
             }
@@ -95,13 +96,13 @@
             File snapStream = LittleFS.open(SNAPSHOT_FILE, "w");
             size_t writtenBytes = snapStream.write(bmp_data, file_size);
             if (writtenBytes != file_size) {
-                Serial.printf("Only %d bytes out of %d written\n", writtenBytes, file_size);
+                syslog.printf("Only %d bytes out of %d written\n", writtenBytes, file_size);
             }
             snapStream.close();
             heap_caps_free(bmp_data);
             lv_snapshot_free(snap);
         } else {
-            Serial.println("Can't take snapshoot!");
+            syslog.println("Can't take snapshoot!");
             return;
         }
     }

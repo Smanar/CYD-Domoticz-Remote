@@ -3,6 +3,7 @@
 
 #include "lvgl.h"
 #include "panel.h"
+#include "../../debug/trace.h"
 #include "../../core/data_setup.h"
 #include "../../conf/global_config.h"
 #include "../../core/ip_engine.h"
@@ -49,7 +50,7 @@ lv_snprintf(buff, 256, "/json.htm?type=devices&filter=%s&used=true&order=Name",t
 
     if (JS.isNull())
     {
-        Serial.println(F("Json not available\n"));
+        syslog.println("Json not available\n");
         return;
     }
     
@@ -95,7 +96,7 @@ static void change_event_cb(lv_event_t * e)
         lv_table_get_selected_cell(obj, &row, &col);
         if (row > 0)
         {
-            //Serial.printf("Info on idx: %d\n", MemIDX[row]);
+            //syslog.printf("Info on idx: %d\n", MemIDX[row]);
             Select_deviceIDX(MemIDX[row]);
          }
 

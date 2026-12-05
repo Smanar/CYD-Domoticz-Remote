@@ -3,10 +3,12 @@
 
 #include "../conf/global_config.h"
 #include "ip_engine.h"
+#include "../debug/trace.h"
 
 static WebSocketsClient WSclient;
 static bool connect_ok = false;
 unsigned long total_data_lenght;
+unsigned long last_disconnection_time = 0;
 
 extern bool refreshWidgets;
 
@@ -52,14 +54,14 @@ bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool NeedFil
     //String url = "http://" + String(global_config.ServerHost) + ":" + String(global_config.ServerPort) + url2;
 
     try {
-        Serial.println(tmpBuffer);
+        syslog.println(tmpBuffer);
         client.useHTTP10(true); // Unfortunately, by using the underlying Stream, we bypass the code that handles chunked transfer encoding, so we must switch to HTTP version 1.0.
         client.setTimeout(1000);
         client.begin(tmpBuffer);
         httpCode = client.GET();
         if (httpCode != 200)
         {
-             Serial.println(F("Failed to connect 2"));
+             syslog.println("Failed to connect 2");
              client.end();
              return false;
         }
@@ -88,10 +90,10 @@ bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool NeedFil
 
         if (err)
         {
-            //Serial.printf("JSON PARSE: %s\n", client.getString());
-            Serial.printf("Can't deserializeJson JSON : %s\n",err.c_str());
-            Serial.printf("content Length : %d\n", client.getSize());
-            Serial.printf("Free memory : %d\n", ESP.getMaxAllocHeap());
+            //syslog.printf("JSON PARSE: %s\n", client.getString());
+            syslog.printf("Can't deserializeJson JSON : %s\n",err.c_str());
+            syslog.printf("content Length : %d\n", client.getSize());
+            syslog.printf("Free memory : %d\n", ESP.getMaxAllocHeap());
 
             client.end();
             return false;
@@ -99,27 +101,27 @@ bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool NeedFil
 
         client.end();
 
-        //Serial.printf("Can't deserializeJson JSON : %s\n",err.c_str());
-        //Serial.printf("content Length : %d\n", client.getSize());
-        //Serial.printf("Free memory : %d\n", ESP.getMaxAllocHeap());
+        //syslog.printf("Can't deserializeJson JSON : %s\n",err.c_str());
+        //syslog.printf("content Length : %d\n", client.getSize());
+        //syslog.printf("Free memory : %d\n", ESP.getMaxAllocHeap());
 
         // Some debug
         //char buffer2[4096];
         //serializeJsonPretty(doc, buffer2, sizeof(buffer2));
-        //Serial.println(buffer2);
+        //syslog.println(buffer2);
 
         //Some debug
         //https://arduinojson.org/v6/how-to/determine-the-capacity-of-the-jsondocument/
-        //Serial.printf("JSON PARSE: %s\n", a.c_str());
-        //Serial.printf("xxx %d\n", JS->size());
-        //Serial.printf("Heap Memory Usable (Kb) %d , Max %d, Total %d\n", ESP.getMaxAllocHeap()/1000, ESP.getFreeHeap()/1000, ESP.getHeapSize()/1000); // 45044
-        //Serial.printf("RAM Memory Free (Kb) %d , Total %d\n", ESP.getFreePsram()/1000, ESP.getPsramSize()/1000); // 4 M
+        //syslog.printf("JSON PARSE: %s\n", a.c_str());
+        //syslog.printf("xxx %d\n", JS->size());
+        //syslog.printf("Heap Memory Usable (Kb) %d , Max %d, Total %d\n", ESP.getMaxAllocHeap()/1000, ESP.getFreeHeap()/1000, ESP.getHeapSize()/1000); // 45044
+        //syslog.printf("RAM Memory Free (Kb) %d , Total %d\n", ESP.getFreePsram()/1000, ESP.getPsramSize()/1000); // 4 M
 
         return true;
 
     }
     catch (...) {
-        Serial.println(F("Failed to connect"));
+        syslog.println("Failed to connect");
         return false;
     }
 }
@@ -128,15 +130,15 @@ bool HTTPGETRequestWithReturn(const char * url2, JsonDocument *doc, bool NeedFil
 #if 0
 static void hexdump(const void *mem, uint32_t len, uint8_t cols = 16) {
 	const uint8_t* src = (const uint8_t*) mem;
-	Serial.printf("\n[HEXDUMP] Address: 0x%08X len: 0x%X (%d)", (ptrdiff_t)src, len, len);
+	syslog.printf("\n[HEXDUMP] Address: 0x%08X len: 0x%X (%d)", (ptrdiff_t)src, len, len);
 	for(uint32_t i = 0; i < len; i++) {
 		if(i % cols == 0) {
-			Serial.printf("\n[0x%08X] 0x%08X: ", (ptrdiff_t)src, i);
+			syslog.printf("\n[0x%08X] 0x%08X: ", (ptrdiff_t)src, i);
 		}
-		Serial.printf("%02X ", *src);
+		syslog.printf("%02X ", *src);
 		src++;
 	}
-	Serial.printf("\n");
+	syslog.printf("\n");
 }
 #endif
 
@@ -162,10 +164,10 @@ void subscribedeviceWS(short r, const char *c)
 
         if (strlen(localBuffer) >= sizeof(localBuffer) - 1)
         {
-            Serial.println(F("[WS] subscribedeviceWS: buffer too small !"));
+            syslog.println("[WS] subscribedeviceWS: buffer too small !");
         }
 
-        Serial.printf("Special Setting to WS: %s\n", localBuffer);
+        syslog.printf("Special Setting to WS: %s\n", localBuffer);
         WSclient.sendTXT(localBuffer);
 
     }
@@ -177,22 +179,24 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
     {
 		case WStype_DISCONNECTED:
             if (connect_ok) {
-                Serial.printf("[WSc] Disconnected!\n");
+                syslog.printf("[WSc] Disconnected!\n");
                 connect_ok = false;
                 refreshWidgets = true;
+                last_disconnection_time = millis();
             }
 			break;
 		case WStype_CONNECTED:
-			Serial.printf("[WSc] Connected to url: %s\n", payload);
+			syslog.printf("[WSc] Connected to url: %s\n", payload);
             connect_ok = true;
             refreshWidgets = true;
+            last_disconnection_time = 0;
 
 			// send message to server when Connected
 			//WSclient.sendTXT("Connected");
 
 			break;
 		case WStype_TEXT:
-			//Serial.printf("[WSc] get text: %s\n", payload);
+			//syslog.printf("[WSc] get text: %s\n", payload);
 
             if (length > 0)
             {
@@ -200,7 +204,7 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
                 // Print just received message (debug)
                 char payloadText[length+1];
                 strncpy(payloadText, (const char*) payload, sizeof(payloadText));
-                Serial.printf("WS text %s\n", payloadText);
+                syslog.printf("WS text %s\n", payloadText);
                 #endif
                 total_data_lenght += length;
 
@@ -223,17 +227,17 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
 
                             DeserializationError err2 = deserializeJson(doc2, doc["data"].as<const char*>());
                             if (err2) {
-                                Serial.printf("[WSc] Can't deserialize doc2: %s\n", err2.c_str());
+                                syslog.printf("[WSc] Can't deserialize doc2: %s\n", err2.c_str());
                                 break;
                             }
                             //JsonObject RJson = doc2.as<JsonObject>();
 
                             //char buffer[4096];
                             //serializeJsonPretty(doc2, buffer, sizeof(buffer));
-                            //Serial.println(buffer);
+                            //syslog.println(buffer);
 
                            //for (JsonPair keyValue : RJson) {
-                           //   Serial.println(keyValue.key().c_str());
+                           //   syslog.println(keyValue.key().c_str());
                            //}
 
                             JsonArray result = doc2["result"];
@@ -244,10 +248,10 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
                                     // Scene or group WS
                                     if (doc["request"] == "scene_request")
                                     {
-                                        Serial.printf("[WSc] Scene/group WS\n");
+                                        syslog.printf("[WSc] Scene/group WS\n");
                                         if (a["Type"] == "Group")
                                         {
-                                            Serial.printf("[WSc] Group WS\n");
+                                            syslog.printf("[WSc] Group WS\n");
                                             Update_scene_data();
                                         }
                                     }
@@ -269,14 +273,14 @@ static void webSocketEvent(WStype_t type, uint8_t * payload, size_t length)
 			// webSocket.sendTXT("message here");
 			break;
 		case WStype_BIN:
-			Serial.printf("[WSc] get binary length: %u\n", length);
+			syslog.printf("[WSc] get binary length: %u\n", length);
 			//hexdump(payload, length);
 
 			// send data to server
 			// webSocket.sendBIN(payload, length);
 			break;
 		case WStype_ERROR:
-            Serial.printf("[WSc] error: %u\n", length);
+            syslog.printf("[WSc] error: %u\n", length);
             break;	
 		case WStype_FRAGMENT_TEXT_START:
 		case WStype_FRAGMENT_BIN_START:
@@ -302,7 +306,7 @@ void WS_Run(void)
         WSclient.disconnect();
     }
 
-    Serial.printf("Connecting to %s:%d\n",global_config.ServerHost, global_config.ServerPort);
+    syslog.printf("Connecting to %s:%d\n",global_config.ServerHost, global_config.ServerPort);
 
     // Use a valid Origin valide to pass the Domoticz control
     static char originHeader[64];
@@ -327,6 +331,20 @@ void WS_Run(void)
 void Websocket_loop(void)
 {
     WSclient.loop();
+    // Check for disconnection
+    if (!connect_ok) {
+        // We're not connected, disconnected before?
+        #ifdef NOT_CONNECTED_MAX_MINUTES
+        if ((millis() - last_disconnection_time) > NOT_CONNECTED_MAX_MINUTES * 60 * 1000) // Max not conencted minutes
+        {
+            syslog.println("HTTP connection failed, rebooting");
+            Serial.flush();
+            delay(1000);   // Give time to UDP to send eventual (last) syslog message
+            ESP.restart();
+        }
+    #endif
+
+    }
 }
 
 unsigned long total_WS_lenght(void)

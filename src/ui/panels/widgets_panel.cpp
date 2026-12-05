@@ -2,6 +2,7 @@
 
 #include "panel.h"
 #include "../main_ui.h"
+#include "../../debug/trace.h"
 #include "../../core/data_setup.h"
 #include "../../conf/global_config.h"
 #include "../../core/ip_engine.h"
@@ -37,7 +38,7 @@ static void btn_event_cb_group(lv_event_t * e)
     lv_obj_t * btn = lv_event_get_target(e);
     lv_event_code_t code = lv_event_get_code(e);
     
-    //Serial.printf("Clic sur boutton: %d with code %d\n", idx, code);
+    //syslog.printf("Clic sur boutton: %d with code %d\n", idx, code);
     
     char buff[256] = {};
 
@@ -84,7 +85,7 @@ static void btn_event_cb(lv_event_t * e)
         return;
     }
     
-    //Serial.printf("Clic sur boutton: %d", * btn_no);
+    //syslog.printf("Clic sur boutton: %d", * btn_no);
     Select_deviceMemorised(d2);
 }
 
@@ -506,7 +507,7 @@ void widget_panel_init(lv_obj_t* panel, bool dont_load_data)
                 }
                 break;
                 default:
-                    Serial.printf("Undefined widget for HomePage: %d\n", myDevices[i].type);
+                    syslog.printf("Undefined widget for HomePage: %d\n", myDevices[i].type);
                 break;
             }
 
@@ -539,7 +540,7 @@ void group_panel_init(lv_obj_t* panel)
 
     if (JS.isNull())
     {
-        Serial.println(F("Json not available\n"));
+        syslog.println("Json not available\n");
         return;
     }
     

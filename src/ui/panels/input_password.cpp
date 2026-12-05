@@ -4,6 +4,7 @@
 #include "panel.h"
 #include "../navigation.h"
 #include "../../conf/global_config.h"
+#include "../../debug/trace.h"
 
 static lv_obj_t * pwd_main_cont = NULL;                             // Password Input Interface Container
 static lv_obj_t * hint_label = NULL;                                // Password prompt box
@@ -153,7 +154,7 @@ static void password_change_event_callback(lv_event_t* event){
 static void confirm_btn_event_callback(lv_event_t* event){
     lv_event_code_t code = lv_event_get_code(event);
     if(code == LV_EVENT_CLICKED){
-        Serial.print("Ok button clicked\n");
+        syslog.println("Ok button clicked");
         if(pwd_text_area != NULL){
             const char *pwd_txt = lv_textarea_get_text(pwd_text_area);
             if((pwd_txt != NULL)){
@@ -187,7 +188,7 @@ static void confirm_btn_event_callback(lv_event_t* event){
 static void cancel_btn_event_callback(lv_event_t* event){
     lv_event_code_t code = lv_event_get_code(event);
     if(code == LV_EVENT_CLICKED){
-        Serial.print("Cancel button clicked\n");
+        syslog.println("Cancel button clicked");
         lv_obj_del(pwd_main_cont);                                  // Delete me
 
         refuseAccess();                                             // Refuse callback
@@ -207,7 +208,7 @@ int checkAdminRights(const int pagePtr, const int DefaultPage)
     checkAdminPagePrevious = DefaultPage;
 
     #if (1)
-    Serial.printf("checkAdminRights: page %d, protected %d, given %lu, refused %lu\n", 
+    syslog.printf("checkAdminRights: page %d, protected %d, given %lu, refused %lu\n", 
         pagePtr, isPageProtected(pagePtr), 
         (millis() - lastAdminRightGiven) * (lastAdminRightGiven? 1 : 0) / 1000,
         (millis() - lastAdminRightRefused) * (lastAdminRightRefused? 1 : 0) / 1000);
@@ -233,12 +234,12 @@ int checkAdminRights(const int pagePtr, const int DefaultPage)
 void validateAccess(void) {
     lastAdminRightGiven = millis();                                 // Last time we gave admin rights
     lastAdminRightRefused = 0;                                      // Last time we refused admin rights
-    Serial.printf("Access to page %d granted\n",checkAdminPagePtr);
+    syslog.printf("Access to page %d granted\n",checkAdminPagePtr);
 }
 
 // Routine called when access is refused
 void refuseAccess(void) {
     lastAdminRightGiven = 0;                                        // Last time we gave admin rights
     lastAdminRightRefused = millis();                               // Last time we refused admin rights
-    Serial.printf("Access to page %d refused\n",checkAdminPagePtr);
+    syslog.printf("Access to page %d refused\n",checkAdminPagePtr);
 }
