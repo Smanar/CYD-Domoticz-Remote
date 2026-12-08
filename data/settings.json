@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "screenCalibrated": false,
   "wifiConfigured": false,
   "ipConfigured": false,
@@ -15,6 +15,7 @@
   "wifiPassword": "",
   "ServerHost": "",
   "ServerPort": 8080,
+  "syslogServer": "",
   "color_scheme": 0,
   "brightness": 255,
   "screenTimeout": 0,
